@@ -37,7 +37,7 @@ VkOpt предоставляет публичный API для плагинов 
     * `params` - объект с параметрами запроса
     * `headers` - объект с дополнительными заголовками запроса. Например, headers['Content-type']='text/html'
     * `data` - любой объект или массив с данными, который будет отправлен
-    * `responseType` - формат ответа. По умолчанию 'text', но можно и 'arraybuffer' для скачивания файла. В этом случае файл вернется в виде Uint8Array. Все возможные значения [здесь](https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest)
+    * `responseType` - формат ответа. По умолчанию 'text', но можно и 'arraybuffer' для скачивания файла. В этом случае файл вернется в виде Uint8Array. Все возможные значения [здесь](https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest#xmlhttprequest-responsetype)
 
 * `callback` - функция, выполняемая после запроса. Должна принимать один параметр - объект, который будет содержать:
     * `text` - текст ответа (то, что `responseText`)
