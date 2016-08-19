@@ -81,34 +81,95 @@ VkOpt состоит из двух вспомогательных скрипто
 ```
 ## Механизм плагинов
 
-Чтобы по всякой мелочи не править код вкопта для подключения к часто используемым местам реализован механизм плагинов. Пример кода подключения плагина к этим обработчикам вкопта:
+Чтобы по всякой мелочи не править код вкопта для подключения к часто используемым местам в 2.х версии был реализован механизм плагинов. 
+В текущей же 3.x версии он весь состоит по факту из отдельных модулей, помещаемых в объект vkopt примерно так:
 
 ```JavaScript
-if (!window.vkopt_plugins) vkopt_plugins={};
-(function(){
-   var PLUGIN_ID = 'vkmyplugin';
-
-   vkopt_plugins[PLUGIN_ID]={
-      Name:             'vk my test plugin',
-      css:              '',   // дополнительный CSS
-      // ФУНКЦИИ
-      init:             function(){},                        // При подключении плагина к Вкопту
-      onLocation:       function(nav_obj,cur_module_name){}, // При переходе на новую страницу. nav_obj - ссылка на nav.objLoc, cur_module_name - ссылка на cur.module
-      onLibFiles:       function(file_name){},               // При подключении скрипта. file_name - имя файла (например, feed.js)
-      onStorage :       function(command_id,command_obj){},  // не реализован
-      processLinks:     function(link){},                    // При появлении на странице новой ссылки. link - элемент тэга 'a'.
-      processNode:      function(node, is_lite){},           // При появлении нового элемента (?). node - этот элемент, а если не определен, значит надо обрабатывать весь документ. is_lite - определен и истинен, когда вызов идет из vkProcessNodeLite (что значит на деле - не знаю).
-      pvActions:        function(photo_data){},              // Функция или строка. Действия, выполняемые при открытии просмотрщика фотографий.
-      albumActions:     function(oid,aid){},                 // Дополнительные пункты меню "действия" при открытии страницы альбома. Функция, возвращающая массив, либо просто этот массив: [{l:'Link1', onClick:Link1Func},{l:'Link2', onClick:Link2Func}]
-      videosActions:    function(){},                        // Действия, выполняемые при открытии просмотрщика видео.
-      vidActLinks:      function(video_data,links_array){},  // Дополнительные пункты меню "действия" при открытии видео. Функция или строка.   video_data может содержать iframe url
-      onResponseAnswer: function(answer,url,params){},       // При асинхронном запросе. answer - массив (например, подгруженный HTML и какая-нибудь инфа в массиве), url - относительный url запроса, params - объект с параметрами
-      UserMenuItems:    function(uid){}                      // Функция или строка. Позволяет добавить в юзер-меню (которое по стрелочке около имени) новые пункты.
-   };
-   if (window.vkopt_ready) vkopt_plugin_run(PLUGIN_ID);
-})();
+vkopt['myModuleName'] = {
+  обработчик1: function(...){ ... },
+  handler2: function(...){ 
+     vkopt.myModuleName.mega_func( ... )
+  },
+  ...
+  mega_func: function(...){ ... },
+}
 ```
 
+Опрос интересующего обработчика у всех модулей производится подобным вызовом
+```JavaScript
+var result_array = vkopt_core.plugins.call_modules('названиеОбработчика', аргумент1, агрумент2, ..., аргументN);
+```
+На выходе получаем массив с результатами выполнения обработчиков модулей, если обработчики с там названием были у них обнаружены. В обработчик в модуль передаются аргументы переданные после названия обработчика, если же в качестве обработчика у модуля указана не функция, то в result_array попадёт то, что указано вместо функции (строка, объект и т.д)
+Т.е существуют обработчики вызываемые как и ядром вкопта, так и другими модулями. 
+Это нужно например в том случае, если мы добавили своим модулем какую-то менюшку, в которую, возможно, какой-то другой модуль захочет добавить и свои пункты тоже. В этом случае наш модуль при генерации меню вызывает нечто такое:
+```JavaScript
+var additional_items = vkopt_core.plugins.call_modules('onMyCoolMenuItems', 'id1'); // в текущем примере additional_items = [['item1','item2','item3'],['item4_id1','item5_id1']];
+```
+А в другие модули выглядят как-то так:
+
+```JavaScript
+vkopt['extend_cool_menu'] = {
+  onMyCoolMenuItems: function(user_id){
+     return ['item1','item2','item3']
+  }
+}
+
+vkopt['menu_extender'] = {
+  onMyCoolMenuItems: function(user_id){
+     return ['item4_'+user_id,'item5_'+user_id]
+  }
+}
+```
+
+Пример кода подключения модуля к существующим обработчикам вкопта (если код располагается в файлах расширения, то вызов  vkopt_core.plugins.delayed_run не обязателен):
+
+```JavaScript
+   var m = {
+      id: 'vkopt_any_plugin',
+      // <core>
+      onInit:                 function(){},                                // выполняется один раз после загрузки страницы
+      onLibFiles:             function(file_name){},                       // место для инъекций - срабатывает при подключении нового js-файла c именем file_name движком контакта через stManager.
+      onLocation:             function(nav_obj,cur_module_name){},         // вызывается при переходе между страницами, nav_obj - распарсенный в объект URL страницы
+      onResponseAnswer:       function(answer,url,params){},               // перехват ответов на ajax-запросы выполняемые скриптами vk. answer - массив аргументов передаваемых потом в коллбек аякс-запроса, для модификации изменять только его элементы, url и объект params позволяют понять, куда был направлен запрос. 
+      onStorage :             function(command_id,command_obj){},          // слушает сообщения отосланные из других вкладок вк через vkCmd(command_id,command_obj)
+      processNode:            function(node, params){}                     // обработка элемента
+      processLinks:           function(link, params){},                    // обработка элемента ссылки <a>
+      onModuleDelayedInit:    function(plugin_id){},                       // реакция нашего модуля на то, что подключился какой-то другой модуля, опоздавший появиться до полной загрузки страницы.
+      onElementTooltipFirstTimeShow: function(ett, ett_options)            // реакция на первый показ ElementTooltip, при создании его контента. На момент вызова в элементе ett._ttel уже есть контент. По ett._opts.id можно определить к чему тултип относится. Например через это реализовано подсовывание доп. пунктов в "Ещё" просмотрщика фото
+      
+      // <settings>
+      onSettings:             function(){} || {}                           // возвращаем объект с перечисленными по категориям настройками этого модуля
+      onOptionChanged:        function(option_id, val, option_data){},     // реакция на изменение опции
+      firstRun:               function(){}                                 // вызывается при первом запуске (не найдены ранее прописанные настройки vkopt'a), 
+                                                                           // P.S. вкопт из хранилища расширения восстанавливает только данные из своего конфига, если они были сохранены,
+                                                                           // тогда это первым запуском не считается, но в локальном хранилище могут отсутствовать данные от других модулей, 
+                                                                           // хранящих инфу не через vkopt.settings.get | vkopt.settings.set
+      
+      // <audio>
+      onAudioRowMenuItems: function(audio_info_obj){},                     // вернуть массив из строк с пунктами-ссылками "<a>..</a>"
+      
+      // <wall>
+      onDatepickerCreate: function(args){},                                // вызывается при создании селектора даты new Datepicker(), args - массив аргументов переданных в конструктор
+   };
+   window.vkopt = (window.vkopt || {});
+   window.vkopt[m.id] = m;
+   if (window.vkopt_core_ready) vkopt_core.plugins.delayed_run(m.id);      // запускает модуль, если мы опоздали к загрузке страницы, провоцирует вызов события onModuleDelayedInit
+```
+
+Возвращаемая для обработчика onSettings структура выглядит так:
+```JavaScript
+   onSettings:{
+      "Категория":{  // Название категории подставляется как ID строки из vk_lang.js. По умолчанию используются такие категории: Media, Users, vkInterface, Messages, Others, Extra
+         "[id_опции]":{
+            title: 'ID строки из ленга, либо текст без локализации',
+            class_toggler: true // указывает, что при включенной опции нужно добавлять к тегу <html> css-класс с именем "vk_[id_опции]",
+            info: '', // TODO: будет использоваться для пометок опций предупреждениями
+            need_reload: true // TODO: будет показывать пользователям, что для применения этой опции нужно обновить страницу
+            
+         }
+      }
+   },
+```
 ## Функции, доступные в VkOpt-e
 
 VkOpt предоставляет публичный API для плагинов VkOpt и сторонних расширений.
