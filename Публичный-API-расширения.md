@@ -84,3 +84,49 @@ VkOpt предоставляет публичный API для плагинов 
 #### `Inj.Replace(func, replace_str, inj_code)`
 
 Вставляет новый код `inj_code` в функцию `func` вместо строки `replace_str`.
+
+
+
+## Хранение больших кусок текста в скриптах (css, html-шаблоны)  
+Т.к минимум правил синтаксиса применяется к блочным комментариям, то в них и храним css-код и шаблоны.  
+Работает это так:  
+1. создаём анонимную функцию, в которой блочный коммент имеет вид:  
+```Javascript
+/*field_name:
+
+*/
+```
+2. Передаём эту функцию как аргумент в  
+
+#### `vk_lib.get_block_comments(func)` 
+и в результате получаем объект с полями в которых находится содержимое комментариев.  
+  
+Пример:  
+```Javascript
+var text_data = vk_lib.get_block_comments(function(){
+  /*field_name1:
+  Hell
+  Word!
+  */
+  /*field_name2:
+  Hello World!
+1
+2
+3
+  */
+});
+alert(text_data.field_name1);
+alert(text_data.field_name2);
+```
+
+## Простая шаблонизация
+
+#### `vk_lib.tpl_process(template, values);`  
+template - шаблон, строка  
+values - объект, поля для подстановки.  
+
+Возвращает шаблон, в котором заменены все `{lng.ID_строки_из_ленга}` и `{vals.поле_из_values}`   
+Пример:  
+```Javascript
+vk_lib.tpl_process('<a href="{vals.url}" class="{vals.css_class}">{lng.Links}</a>', {url:'http://vk.com', css_class:"test"}); // == "<a href="http://vk.com" class="test">Ссылки</a>"
+```
