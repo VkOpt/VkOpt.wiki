@@ -130,6 +130,7 @@ vkopt['menu_extender'] = {
       onInit:                 function(){},                                // выполняется один раз после загрузки страницы
       onLibFiles:             function(file_name){},                       // место для инъекций - срабатывает при подключении нового js-файла c именем file_name движком контакта через stManager.
       onLocation:             function(nav_obj,cur_module_name){},         // вызывается при переходе между страницами, nav_obj - распарсенный в объект URL страницы
+      onRequestQuery:         function(url, query, options){}              // вызывается перед выполнением запроса через ajax.post. Если функция вернёт false, то запрос выполнен не будет. Можно изменять поля объектов query и options
       onResponseAnswer:       function(answer,url,params){},               // перехват ответов на ajax-запросы выполняемые скриптами vk. answer - массив аргументов передаваемых потом в коллбек аякс-запроса, для модификации изменять только его элементы, url и объект params позволяют понять, куда был направлен запрос. 
       onStorage :             function(command_id,command_obj){},          // слушает сообщения отосланные из других вкладок вк через vkCmd(command_id,command_obj)
       processNode:            function(node, params){}                     // обработка элемента
