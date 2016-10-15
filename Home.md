@@ -132,7 +132,7 @@ vkopt['menu_extender'] = {
       onLocation:             function(nav_obj,cur_module_name){},         // вызывается при переходе между страницами, nav_obj - распарсенный в объект URL страницы
       onRequestQuery:         function(url, query, options){}              // вызывается перед выполнением запроса через ajax.post. Если функция вернёт false, то запрос выполнен не будет. Можно изменять поля объектов query и options
       onResponseAnswer:       function(answer,url,params){},               // перехват ответов на ajax-запросы выполняемые скриптами vk. answer - массив аргументов передаваемых потом в коллбек аякс-запроса, для модификации изменять только его элементы, url и объект params позволяют понять, куда был направлен запрос. 
-      onStorage :             function(command_id,command_obj){},          // слушает сообщения отосланные из других вкладок вк через vkCmd(command_id,command_obj)
+      onCmd :                 function(command_obj){},          // слушает сообщения отосланные из других вкладок вк через vkopt.cmd(command_obj)
       processNode:            function(node, params){}                     // обработка элемента
       processLinks:           function(link, params){},                    // обработка элемента ссылки <a>
       onModuleDelayedInit:    function(plugin_id){},                       // реакция нашего модуля на то, что подключился какой-то другой модуля, опоздавший появиться до полной загрузки страницы.
